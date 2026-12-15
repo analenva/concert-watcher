@@ -48,6 +48,16 @@ Each concert is only emailed once. The IDs of concerts already sent are stored i
 `data/sent_events.json`; delete that file to be emailed about all of them again.
 No email is sent if there is nothing new.
 
+### Weekly run on GitHub Actions
+
+`.github/workflows/weekly.yml` runs the email script every Monday. Add these
+repository secrets under Settings > Secrets and variables > Actions:
+`TICKETMASTER_API_KEY`, `EMAIL_ADDRESS`, `EMAIL_APP_PASSWORD` and, optionally,
+`EMAIL_TO`.
+
+Each run commits the updated files in `data/`, so run `git pull` before working
+on the code. You can also start a run by hand from the Actions tab.
+
 ### Running the MCP server
 
 `src/mcp_server.py` exposes the project as an MCP server with these tools:

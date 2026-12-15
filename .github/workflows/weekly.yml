@@ -1,0 +1,47 @@
+name: Weekly concert check
+
+on:
+  schedule:
+    # Mondays at 07:17 UTC (08:17 in Sweden in winter, 09:17 in summer)
+    - cron: "17 7 * * 1"
+  # Adds a "Run workflow" button in the Actions tab
+  workflow_dispatch:
+
+# Lets the workflow push the updated data files
+permissions:
+  contents: write
+
+jobs:
+  check-concerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the repository
+        uses: actions/checkout@v5
+
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Search and send email
+        run: python src/pipeline/notify.py
+        env:
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+          EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+
+      # The run date changes every time, so there is a commit every week.
+      # This stops GitHub from disabling the schedule after 60 inactive days.
+      - name: Save sent concerts and last run date
+        run: |
+          date -u +"%Y-%m-%d %H:%M UTC" > data/last_run.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/sent_events.json data/last_run.txt
+          git commit -m "Update weekly run data"
+          git push
