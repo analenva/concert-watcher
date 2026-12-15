@@ -5,14 +5,17 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.api.ticketmaster import get_events
-from src.config.favorites import FAVORITE_BANDS
+from src.config.favorites import load_favorites
 
 
 def _normalise_name(name):
     return " ".join(name.casefold().split())
 
 
-def find_favorite_concerts(events, favorite_bands=FAVORITE_BANDS):
+def find_favorite_concerts(events, favorite_bands=None):
+    if favorite_bands is None:
+        favorite_bands = load_favorites()
+
     favorite_bands_by_name = {
         _normalise_name(band): band for band in favorite_bands
     }
@@ -34,6 +37,7 @@ def find_favorite_concerts(events, favorite_bands=FAVORITE_BANDS):
         venues = event.get("_embedded", {}).get("venues", [])
         venue = venues[0].get("name", "Unknown venue") if venues else "Unknown venue"
         concerts.append({
+            "id": event["id"],
             "bands": sorted(set(matching_bands)),
             "event": event.get("name", "Unnamed event"),
             "date": start.get("localDate", "Unknown date"),
